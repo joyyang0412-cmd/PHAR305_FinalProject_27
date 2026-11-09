@@ -9,6 +9,11 @@ output:
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(warning = FALSE, message = FALSE)
+
+# Load required packages
+library(tidyverse)
+library(broom)
+library(knitr)
 ```
 
 # Instructions
@@ -166,24 +171,6 @@ Fit a multiple regression model adjusting for the potential confounders identifi
 
 ```
 
-## 4.4 Compare Crude and Adjusted Estimates
-
-Create a numerical and visual comparison of the crude and adjusted estimates for your main exposure variable, including 95% confidence intervals.
-
-**A. Numerical Comparison**
-
-```{r compare-models}
-# Write your code here.
-
-```
-
-**B. Visual Comparison**
-
-```{r compare-plot}
-# Write your code here.
-
-```
-
 ------------------------------------------------------------------------
 
 # 5. Communicating Results
@@ -196,21 +183,5 @@ Create a publication-ready table presenting your adjusted regression results, in
 # Write your code here.
 
 ```
-
-## 5.2 Written Results Statement
-
-Write a **5–7 sentence results paragraph** suitable for a research paper.
-
-Your statement should include:
-
--   The research question addressed
--   The adjusted effect estimate with units
--   The 95% confidence interval
--   Whether the effect is statistically significant
--   The confounders that were controlled for and how they impacted the effect estimate
-
-**Results:**
-
-*Your answer*
 
 ------------------------------------------------------------------------
