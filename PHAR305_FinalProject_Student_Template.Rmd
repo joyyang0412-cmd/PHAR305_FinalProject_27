@@ -1,0 +1,216 @@
+---
+title: "PHAR 305 Final Project: Independent Data Analysis"
+author: "Your Name"
+output:
+  html_document:
+    toc: true
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(warning = FALSE, message = FALSE)
+```
+
+# Instructions
+
+## Rename This File
+
+Replace `lastname_firstname` in the file name with your own last and first name (e.g., `Yang_Songhee_PHAR305_finalproject.Rmd`). The same naming convention will apply when you knit the file to HTML.
+
+## Overview
+
+Apply the skills learned in **Tutorials 1–3** to formulate an epidemiological research question, analyze a dataset of your choice, and interpret your findings using R.
+
+You are expected to write your own R code and complete the questions provided. This document will serve as a reproducible record of your analysis.
+
+Your final project also includes a **scientific poster** and a **3–5 minute recorded presentation** to communicate your findings and limitations. Refer to Canvas for submission instructions and requirements.
+
+------------------------------------------------------------------------
+
+# 1. Dataset and Research Question
+
+## 1.1 Choose Your Dataset
+
+*Provide the name of your chosen dataset.*
+
+*Your answer*
+
+## 1.2 Load Your Dataset
+
+Load your chosen dataset into R.
+
+```{r load-data}
+# Write your code here.
+
+```
+
+## 1.3 Define a PICO Question
+
+Using your chosen dataset, complete the PICO framework and formulate one research question.
+
+| PICO Component                        | Your Answer   |
+|---------------------------------------|---------------|
+| **P — Population**                    | *Your answer* |
+| **I/E — Intervention or exposure**    | *Your answer* |
+| **C — Comparator or reference group** | *Your answer* |
+| **O — Outcome**                       | *Your answer* |
+
+**Research question:** *Your answer*
+
+## 1.4 Identify Analysis Variables
+
+Identify the variables in your dataset that will allow you to answer your research question.
+
+| Analysis Variable               | Your Answer   |
+|---------------------------------|---------------|
+| **Exposure (X)**                | *Your answer* |
+| **Outcome (Y)**                 | *Your answer* |
+| **Potential confounders (2–3)** | *Your answer* |
+
+## 1.5 Justify Your Confounders
+
+For each confounder, briefly explain why it could influence both the exposure and outcome (2–3 sentences per confounder). Base your reasoning on the definition of confounding discussed in Tutorial 3, rather than statistical significance.
+
+Include **at least one published reference** to support your justification. You may include a URL, for example: <https://pubmed.ncbi.nlm.nih.gov/>
+
+| Confounder       | Justification | URL (Reference) |
+|------------------|---------------|-----------------|
+| **Confounder 1** | *Your answer* | *Your answer*   |
+| **Confounder 2** | *Your answer* | *Your answer*   |
+| **Confounder 3** | *Your answer* | *Your answer*   |
+
+------------------------------------------------------------------------
+
+# 2. Describe and Visualize the Data
+
+## 2.1 Summary statistics
+
+Provide at least one informative summary statistic for each of your key variables (outcome, exposure, and selected confounders identified in Section 1.5).
+
+```{r summary-statistics}
+# Write your code here.
+
+```
+
+## 2.2 Outcome variable distribution
+
+Create a visualization showing the distribution of outcome variable.
+
+```{r outcome-distribution-plot}
+# Write your code here.
+
+```
+
+## 2.3 Exposure–outcome relationship
+
+Create a visualization showing the **crude (unadjusted) relationship** between your exposure and outcome.
+
+```{r exposure-outcome-plot}
+# Write your code here.
+
+```
+
+------------------------------------------------------------------------
+
+# 3. Explore Potential Confounding
+
+## 3.1 Compare Characteristics Across Exposure Groups
+
+Create a summary table comparing relevant patient or population characteristics across exposure groups.
+
+```{r group-comparison}
+# Write your code here.
+
+```
+
+## 3.2 Explore Potential Confounding
+
+Choose at least one of your proposed confounders. Create plots to explore its relationships with both the exposure (X) and outcome (Y).
+
+```{r explore-confounder}
+# Write your code here.
+
+```
+
+------------------------------------------------------------------------
+
+# 4. Regression Analysis
+
+## 4.1 Choose the Appropriate Regression Model
+
+Based on your outcome variable, answer the following questions:
+
+**a) What type of outcome variable do you have?**
+
+*Your answer*
+
+**b) Which regression model will you use, and why?**
+
+*Your answer*
+
+## 4.2 Crude (Unadjusted) Regression
+
+Fit a regression model with **the exposure as the only predictor**, using the model selected in Section 4.1. Report the regression coefficients, 95% confidence intervals, and p-values.
+
+```{r crude-regression}
+# Write your code here.
+
+```
+
+## 4.3 Adjusted (Multiple) Regression
+
+Fit a multiple regression model adjusting for the potential confounders identified in Section 1.4. Use the same outcome and exposure as in Section 4.2.
+
+```{r adjusted-regression}
+# Write your code here.
+
+```
+
+## 4.4 Compare Crude and Adjusted Estimates
+
+Create a numerical and visual comparison of the crude and adjusted estimates for your main exposure variable, including 95% confidence intervals.
+
+**A. Numerical Comparison**
+
+```{r compare-models}
+# Write your code here.
+
+```
+
+**B. Visual Comparison**
+
+```{r compare-plot}
+# Write your code here.
+
+```
+
+------------------------------------------------------------------------
+
+# 5. Communicating Results
+
+## 5.1 Final Results Table
+
+Create a publication-ready table presenting your adjusted regression results, including variable names, effect estimates, 95% confidence intervals, and p-values.
+
+```{r results-table}
+# Write your code here.
+
+```
+
+## 5.2 Written Results Statement
+
+Write a **5–7 sentence results paragraph** suitable for a research paper.
+
+Your statement should include:
+
+-   The research question addressed
+-   The adjusted effect estimate with units
+-   The 95% confidence interval
+-   Whether the effect is statistically significant
+-   The confounders that were controlled for and how they impacted the effect estimate
+
+**Results:**
+
+*Your answer*
+
+------------------------------------------------------------------------
