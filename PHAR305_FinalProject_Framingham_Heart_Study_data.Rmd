@@ -1,0 +1,405 @@
+---
+title: "PHAR 305 Final Project: Framingham Heart Study data"
+author: "Songhee Yang (Joy)"
+output:
+  html_document:
+    toc: true
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(warning = FALSE, message = FALSE)
+
+# Load required packages (as in Tutorials 1–3)
+library(tidyverse)
+library(broom)
+library(knitr)
+```
+
+**Instructor example:** This is a completed version of the PHAR 305 student template.
+
+# Instructions
+
+## Rename This File
+
+For student submissions, replace `lastname_firstname` in the filename with your own last and first name (e.g., `Yang_Songhee_PHAR305_finalproject.Rmd`). The same naming convention applies to the HTML output.
+
+## Overview
+
+Apply the skills learned in **Tutorials 1–3** to formulate an epidemiological research question, analyze a dataset of your choice, and interpret your findings using R.
+
+You are expected to write your own R code and complete the questions provided. This document will serve as a reproducible record of your analysis.
+
+Your final project also includes a **scientific poster** and a **3–5 minute recorded presentation** to communicate your findings and limitations. Refer to Canvas for submission instructions and requirements.
+
+------------------------------------------------------------------------
+
+# 1. Dataset and Research Question
+
+## 1.1 Choose Your Dataset
+
+Framingham Heart Study
+
+## 1.2 Load Your Dataset
+
+Load your chosen dataset into R.
+
+```{r load-data}
+# Import the Framingham Heart Study dataset
+framingham_raw <- read_csv("data/framingham_heart_study.csv")
+
+# View the first few rows
+head(framingham_raw)
+
+# Inspect the structure of the dataset
+glimpse(framingham_raw)
+```
+
+```{r clean-data}
+# Select variables needed for the research question
+framingham <- framingham_raw |>
+  select(TenYearCHD, currentSmoker, age, male, BMI) |>
+  drop_na()
+
+# Convert categorical variables to factors
+framingham <- framingham |>
+  mutate(
+    smoking_group = factor(
+      currentSmoker,
+      levels = c(0, 1),
+      labels = c("Not currently smoking", "Current smoker")
+    ),
+    sex_group = factor(
+      male,
+      levels = c(0, 1),
+      labels = c("Female", "Male")
+    ),
+    chd_group = factor(
+      TenYearCHD,
+      levels = c(0, 1),
+      labels = c("No CHD within 10 years", "CHD within 10 years")
+    )
+  )
+
+# Check the cleaned dataset
+glimpse(framingham)
+head(framingham)
+
+# Check sample size and missing observations
+nrow(framingham_raw)
+nrow(framingham)
+```
+
+**Note:** After excluding 19 participants with missing BMI values using `drop_na()`, the final analytical sample includes 4,221 of the original 4,240 participants.
+
+## 1.3 Define a PICO Question
+
+Using your chosen dataset, complete the PICO framework and formulate one research question.
+
+| PICO Component | Completed Answer |
+|------------------------------------|------------------------------------|
+| **P — Population** | Adults included in the supplied Framingham Heart Study dataset |
+| **I/E — Intervention or exposure** | Current smoking |
+| **C — Comparator or reference group** | Not currently smoking, including both former and never smokers |
+| **O — Outcome** | Coronary heart disease within 10 years |
+
+**Research question:** Among adults in the Framingham Heart Study, is current smoking associated with the odds of developing coronary heart disease (CHD) within 10 years, after adjusting for age, sex, and education level?
+
+## 1.4 Identify Analysis Variables
+
+Identify the variables in your dataset that will allow you to answer your research question.
+
+| Analysis Variable               | Completed Answer          |
+|---------------------------------|---------------------------|
+| **Exposure (X)**                | Current smoking status    |
+| **Outcome (Y)**                 | CHD within 10 years       |
+| **Potential confounders (2–3)** | Age, Sex, Education level |
+
+## 1.5 Justify Your Confounders
+
+For each confounder, briefly explain why it could influence both the exposure and outcome (2–3 sentences per confounder). Base your reasoning on the definition of confounding discussed in Tutorial 3, rather than statistical significance.
+
+Include **at least one published reference** to support your justification. You may include a URL, for example: <https://pubmed.ncbi.nlm.nih.gov/>
+
+| Confounder | Justification | URL (Reference) |
+|------------------------|------------------------|------------------------|
+| **Age** | Age is a potential confounder in the relationship between current smoking and coronary heart disease. Meza et al. (2023) found that smoking prevalence varied by age, with substantial declines among younger adults and relatively stable prevalence among adults aged 65 and older. In addition, Kaneko et al. (2023) found that the incidence of cardiovascular events, including myocardial infarction and angina, increased with age. | [Meza et al., 2023](https://pubmed.ncbi.nlm.nih.gov/38038988/); [Kaneko et al., 2023](https://pubmed.ncbi.nlm.nih.gov/36628975/) |
+| **Sex** | Sex is a potential confounder in the relationship between current smoking and coronary heart disease. Agaku (2026) reported higher cigarette smoking prevalence among men than women, while Freedman et al. (2026) found that men had higher CHD incidence and developed CHD earlier than women. | [Agaku, 2026](https://pubmed.ncbi.nlm.nih.gov/41805408/); [Freedman et al., 2026](https://pubmed.ncbi.nlm.nih.gov/41605575/) |
+| **Education level** | Education level is a potential confounder in the relationship between current smoking and coronary heart disease because it is associated with both variables. Zhu et al. (2024) found that smoking contributed to educational inequalities in ischemic heart disease mortality, while Magnani et al. (2023) found that individuals with lower educational attainment had higher lifetime cardiovascular disease risk. | [Smoking and body size](https://pubmed.ncbi.nlm.nih.gov/15505632/); [Zhu et al., 2024](https://pubmed.ncbi.nlm.nih.gov/39288102/); [Magnani et al., 2023](https://pubmed.ncbi.nlm.nih.gov/37910110/) |
+
+------------------------------------------------------------------------
+
+# 2. Describe and Visualize the Data
+
+## 2.1 Summary statistics
+
+Provide at least one informative summary statistic for each of your key variables (outcome, exposure, and selected confounders identified in Section 1.5).
+
+```{r summary-statistics}
+# One summary table containing the exposure, outcome and three candidates
+framingham |>
+  summarise(
+    n = n(),
+    CHD_n = sum(TenYearCHD == 1),
+    CHD_percent = mean(TenYearCHD == 1) * 100,
+    current_smoker_n = sum(currentSmoker == 1),
+    current_smoker_percent = mean(currentSmoker == 1) * 100,
+    male_n = sum(male == 1),
+    male_percent = mean(male == 1) * 100,
+    mean_age = mean(age),
+    sd_age = sd(age),
+    mean_BMI = mean(BMI),
+    sd_BMI = sd(BMI)
+  ) |>
+  kable(digits = 1, caption = "Descriptive statistics for the analysis sample")
+
+# Tutorial 2: count the two smoking categories and calculate percentages
+framingham |>
+  count(smoking_group) |>
+  mutate(percent = n / sum(n) * 100) |>
+  kable(digits = 1, caption = "Current smoking status")
+
+# Tutorial 2: distribution of the binary outcome
+framingham |>
+  count(chd_group) |>
+  mutate(percent = n / sum(n) * 100) |>
+  kable(digits = 1, caption = "Ten-year CHD outcome")
+```
+
+## 2.2 Outcome variable distribution
+
+Because `TenYearCHD` is categorical (yes/no), use a **bar chart**, not a histogram (Tutorial 2).
+
+```{r outcome-distribution-plot}
+ggplot(framingham, aes(x = chd_group)) +
+  geom_bar(fill = "steelblue") +
+  labs(
+    x = "Coronary heart disease within 10 years",
+    y = "Number of participants",
+    title = "Distribution of the 10-year CHD outcome"
+  ) +
+  theme_minimal()
+```
+
+**Interpretation:** Most participants had no recorded CHD event within the 10-year outcome window (3,587 without CHD versus 634 with CHD).
+
+## 2.3 Exposure–outcome relationship
+
+Use a **proportional stacked bar chart** to compare the observed proportion with CHD across smoking groups (Tutorial 3). This is a **crude descriptive comparison**; it does not adjust for confounders.
+
+```{r exposure-outcome-plot}
+# Count and percentage of CHD within each smoking category
+framingham |>
+  group_by(smoking_group) |>
+  summarise(
+    n = n(),
+    CHD_n = sum(TenYearCHD == 1),
+    CHD_percent = mean(TenYearCHD == 1) * 100
+  ) |>
+  kable(digits = 1, caption = "Crude CHD percentages by current smoking status")
+
+# Tutorial 3: proportional stacked bar chart
+ggplot(framingham, aes(x = smoking_group, fill = chd_group)) +
+  geom_bar(position = "fill") +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = "Current smoking status",
+    y = "Proportion of participants",
+    fill = "10-year CHD",
+    title = "Crude CHD outcome by current smoking status"
+  ) +
+  theme_minimal()
+```
+
+**Interpretation:** CHD was observed in **15.8%** of current smokers and **14.3%** of participants not currently smoking. This is a small crude difference; regression is needed to quantify its uncertainty and assess adjustment.
+
+------------------------------------------------------------------------
+
+# 3. Explore Potential Confounding
+
+## 3.1 Compare Characteristics Across Exposure Groups
+
+Following Tutorial 3, compare continuous variables using means and SDs, and categorical variables using counts and percentages within each smoking group.
+
+```{r group-comparison}
+framingham |>
+  group_by(smoking_group) |>
+  summarise(
+    n = n(),
+    mean_age = mean(age),
+    sd_age = sd(age),
+    male_n = sum(male == 1),
+    male_percent = mean(male == 1) * 100,
+    mean_BMI = mean(BMI),
+    sd_BMI = sd(BMI),
+    CHD_n = sum(TenYearCHD == 1),
+    CHD_percent = mean(TenYearCHD == 1) * 100
+  ) |>
+  kable(digits = 1, caption = "Participant characteristics by smoking status")
+```
+
+**Interpretation:** Current smokers were younger on average (**47.7 versus 51.4 years**), more likely to be coded male (**52.8% versus 33.4%**), and had lower mean BMI (**25.1 versus 26.5 kg/m²**) than participants not currently smoking. This shows that the smoking groups differ on variables relevant to the CHD outcome; it does **not**, by itself, prove that every variable is a confounder.
+
+## 3.2 Explore Potential Confounding
+
+**Chosen candidate: age.** Create one plot for the relationship between **age and exposure**, and another for **age and outcome**. Since smoking status and CHD status are both binary, boxplots are suitable for comparing the distribution of continuous age across groups (as in Tutorial 3's boxplot examples).
+
+```{r explore-confounder}
+# A. Age vs. exposure (smoking)
+ggplot(framingham, aes(x = smoking_group, y = age)) +
+  geom_boxplot(fill = "orange") +
+  labs(
+    x = "Current smoking status",
+    y = "Age (years)",
+    title = "Age by current smoking status"
+  ) +
+  theme_minimal()
+
+# B. Age vs. outcome (CHD)
+ggplot(framingham, aes(x = chd_group, y = age)) +
+  geom_boxplot(fill = "steelblue") +
+  labs(
+    x = "10-year CHD outcome",
+    y = "Age (years)",
+    title = "Age by 10-year CHD outcome"
+  ) +
+  theme_minimal()
+```
+
+**Interpretation:** Current smokers were younger on average than those not currently smoking (47.7 vs. 51.4 years). Participants with CHD were older, on average, than those without CHD (54.1 vs. 48.8 years). Combined with substantive knowledge, these findings support **age as a plausible confounder** of the smoking–CHD relationship; plots alone cannot establish the necessary causal relationships.
+
+------------------------------------------------------------------------
+
+# 4. Regression Analysis
+
+## 4.1 Choose the Appropriate Regression Model
+
+**a) What type of outcome variable do you have?**
+
+`TenYearCHD` is a **binary outcome**: `1` means CHD within 10 years and `0` means no CHD within 10 years.
+
+**b) Which regression model will you use, and why?**
+
+I will use **logistic regression** with `glm(..., family = binomial)` because the outcome is binary. The model estimates **log odds**; exponentiating the coefficients with `exp()` (or `tidy(..., exponentiate = TRUE)`) gives **odds ratios (ORs)**. An OR of 1 indicates no difference in odds between groups; the null value for an OR is **1**, not 0. Logistic regression is an extension of the `lm()` workflow taught in Tutorials 2–3.
+
+## 4.2 Crude (Unadjusted) Regression
+
+Fit a model with **current smoking as the only predictor**. Because `currentSmoker` is coded 0/1, its estimated coefficient compares current smokers (1) with those not currently smoking (0). Include the model coefficient on the log-odds scale and the exponentiated OR with 95% CIs and p-values.
+
+```{r crude-regression}
+model_crude <- glm(
+  TenYearCHD ~ currentSmoker,
+  data = framingham,
+  family = binomial
+)
+
+# Regression coefficients and 95% CIs on the log-odds scale
+tidy(model_crude, conf.int = TRUE) |>
+  kable(digits = 3, caption = "Crude logistic regression: log-odds coefficients")
+
+# Easier to interpret: exponentiate to obtain odds ratios
+tidy(model_crude, conf.int = TRUE, exponentiate = TRUE) |>
+  kable(digits = 3, caption = "Crude logistic regression: odds ratios")
+```
+
+**Interpretation:** Current smoking had a crude OR of approximately **1.13** (95% CI **0.95–1.34**; p = **0.158**). The point estimate suggests 13% higher **odds** of CHD among current smokers, but the CI includes 1 and the association is not statistically significant at the 0.05 level. Odds should not be described as risks or probabilities.
+
+## 4.3 Adjusted (Multiple) Regression
+
+Following Tutorial 3, add the proposed adjustment variables to the same regression formula. We use the **same analysis sample** for the crude and adjusted models.
+
+```{r adjusted-regression}
+model_adjusted <- glm(
+  TenYearCHD ~ currentSmoker + age + male + BMI,
+  data = framingham,
+  family = binomial
+)
+
+# Adjusted odds ratios, 95% CIs and p-values
+tidy(model_adjusted, conf.int = TRUE, exponentiate = TRUE) |>
+  kable(digits = 3, caption = "Adjusted logistic regression: odds ratios")
+
+# Tutorial 3: compare the exposure estimate from the two models
+comparison <- bind_rows(
+  "Crude" = tidy(model_crude, conf.int = TRUE, exponentiate = TRUE),
+  "Adjusted" = tidy(model_adjusted, conf.int = TRUE, exponentiate = TRUE),
+  .id = "model"
+) |>
+  filter(term == "currentSmoker") |>
+  select(model, estimate, conf.low, conf.high, p.value)
+
+comparison |>
+  kable(digits = 3, caption = "Crude versus adjusted smoking odds ratios")
+
+# Coefficient plot: logistic ORs have the null line at 1 (not 0)
+ggplot(comparison, aes(x = estimate, y = model)) +
+  geom_pointrange(aes(xmin = conf.low, xmax = conf.high)) +
+  geom_vline(xintercept = 1, linetype = "dashed") +
+  labs(
+    x = "Odds ratio for current smoking (95% CI)",
+    y = "Model",
+    title = "Crude versus adjusted smoking–CHD association"
+  ) +
+  theme_minimal()
+```
+
+**Interpretation:** After adjustment for age, sex, and BMI, the estimated smoking OR was approximately **1.48** (95% CI **1.23–1.78**, p \< 0.001). Current smokers had about **48% higher odds**, not 48% higher *risk*, of CHD than those not currently smoking, conditional on the three covariates. The adjusted association is statistically significant and stronger than the crude association.
+
+**Discussion:** Adjustment changed the smoking OR from about 1.13 to 1.48. One explanation is that current smokers were younger, while CHD was more common among older participants, obscuring part of the smoking association in the crude model. **However**, a change in OR does not by itself prove confounding (odds ratios are also non-collapsible), and BMI could be downstream of smoking. The observational analysis supports an **association**, not a definitive causal estimate.
+
+------------------------------------------------------------------------
+
+# 5. Communicating Results
+
+## 5.1 Final Results Table
+
+Present a publication-style table with readable covariate names, adjusted **odds ratios**, 95% confidence intervals, and p-values. Exclude the intercept because it is not useful for the substantive research question. The code follows Tutorial 3's `tidy()` and `select()` workflow and Tutorial 2's table formatting with `knitr`.
+
+```{r results-table}
+final_results <- tidy(
+  model_adjusted,
+  conf.int = TRUE,
+  exponentiate = TRUE
+) |>
+  filter(term != "(Intercept)") |>
+  mutate(
+    Variable = recode(
+      term,
+      "currentSmoker" = "Current smoker (vs. not currently smoking)",
+      "age" = "Age (per 1-year increase)",
+      "male" = "Male (vs. female)",
+      "BMI" = "BMI (per 1 kg/m² increase)"
+    ),
+    `Adjusted OR (95% CI)` = sprintf(
+      "%.2f (%.2f–%.2f)", estimate, conf.low, conf.high
+    ),
+    `p-value` = if_else(
+      p.value < 0.001, "<0.001", sprintf("%.3f", p.value)
+    )
+  ) |>
+  select(Variable, `Adjusted OR (95% CI)`, `p-value`)
+
+kable(
+  final_results,
+  caption = "Association between current smoking and 10-year CHD: adjusted logistic regression (n = 4,221)",
+  align = c("l", "c", "c")
+)
+```
+
+**Suggested results paragraph (for the poster or presentation):**
+
+> In this analysis of 4,221 adults from the supplied Framingham dataset, 634 participants (15.0%) had CHD within 10 years. Current smoking was not significantly associated with CHD in the crude logistic regression model (OR 1.13, 95% CI 0.95–1.34; p = 0.158). After adjustment for age, sex, and BMI, current smoking was associated with higher odds of CHD (adjusted OR 1.48, 95% CI 1.23–1.78; p \< 0.001). These findings suggest that characteristics differing between smoking groups influence the estimated association, although residual confounding and ambiguity about BMI's causal role limit causal interpretation.
+
+**Limitations to discuss:** Current smokers are compared with **all non-current smokers** (former and never smokers combined); the exposure is a simple yes/no measure, not duration or intensity of smoking; missing BMI results in complete-case exclusion; some potential confounders (e.g., socioeconomic characteristics) are not adjusted for; and the original timing and coding of measurements should be checked before making causal claims.
+
+------------------------------------------------------------------------
+
+## References for the confounder justifications
+
+1.  D'Agostino RB Sr, et al. *General cardiovascular risk profile for use in primary care: the Framingham Heart Study.* Circulation. 2008;117:743–753. <https://pubmed.ncbi.nlm.nih.gov/18212285/>
+2.  *Trends in US Adult Smoking Prevalence, 2011 to 2022.* JAMA Network Open. <https://pubmed.ncbi.nlm.nih.gov/38038988/>
+3.  *Tobacco Product Use Among Adults — United States, 2021.* MMWR. <https://pubmed.ncbi.nlm.nih.gov/37141154/>
+4.  *Relationships between cigarette smoking, body size and body shape.* <https://pubmed.ncbi.nlm.nih.gov/15505632/>
+5.  *Weight gain in smokers after quitting cigarettes: meta-analysis.* BMJ. 2012. <https://pubmed.ncbi.nlm.nih.gov/22782848/>
+
+**Reproducibility note:** Results are from the supplied teaching CSV, not a claim about every Framingham Heart Study participant. The report can be regenerated by knitting this file with the accompanying CSV in the same directory.
