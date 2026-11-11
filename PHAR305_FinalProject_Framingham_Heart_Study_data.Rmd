@@ -90,7 +90,7 @@ nrow(framingham_raw)
 nrow(framingham)
 ```
 
-**Note:** After excluding 19 participants with missing BMI values using `drop_na()`, the final analytical sample includes 4,221 of the original 4,240 participants.
+**Note:** After excluding 105 participants with missing education values using drop_na(), the final analytical sample includes 4,135 participants.
 
 ## 1.3 Define a PICO Question
 
@@ -100,7 +100,7 @@ Using your chosen dataset, complete the PICO framework and formulate one researc
 |------------------------------------|------------------------------------|
 | **P — Population** | Adults included in the supplied Framingham Heart Study dataset |
 | **I/E — Intervention or exposure** | Current smoking |
-| **C — Comparator or reference group** | Not currently smoking, including both former and never smokers |
+| **C — Comparator or reference group** | Not currently smoking |
 | **O — Outcome** | Coronary heart disease within 10 years |
 
 **Research question:** Among adults in the Framingham Heart Study, is current smoking associated with the odds of developing coronary heart disease (CHD) within 10 years, after adjusting for age, sex, and education level?
@@ -125,7 +125,7 @@ Include **at least one published reference** to support your justification. You 
 |------------------------|------------------------|------------------------|
 | **Age** | Age is a potential confounder in the relationship between current smoking and coronary heart disease. Meza et al. (2023) found that smoking prevalence varied by age, with substantial declines among younger adults and relatively stable prevalence among adults aged 65 and older. In addition, Kaneko et al. (2023) found that the incidence of cardiovascular events, including myocardial infarction and angina, increased with age. | [Meza et al., 2023](https://pubmed.ncbi.nlm.nih.gov/38038988/); [Kaneko et al., 2023](https://pubmed.ncbi.nlm.nih.gov/36628975/) |
 | **Sex** | Sex is a potential confounder in the relationship between current smoking and coronary heart disease. Agaku (2026) reported higher cigarette smoking prevalence among men than women, while Freedman et al. (2026) found that men had higher CHD incidence and developed CHD earlier than women. | [Agaku, 2026](https://pubmed.ncbi.nlm.nih.gov/41805408/); [Freedman et al., 2026](https://pubmed.ncbi.nlm.nih.gov/41605575/) |
-| **Education level** | Education level is a potential confounder in the relationship between current smoking and coronary heart disease because it is associated with both variables. Zhu et al. (2024) found that smoking contributed to educational inequalities in ischemic heart disease mortality, while Magnani et al. (2023) found that individuals with lower educational attainment had higher lifetime cardiovascular disease risk. | [Smoking and body size](https://pubmed.ncbi.nlm.nih.gov/15505632/); [Zhu et al., 2024](https://pubmed.ncbi.nlm.nih.gov/39288102/); [Magnani et al., 2023](https://pubmed.ncbi.nlm.nih.gov/37910110/) |
+| **Education level** | Education level is a potential confounder in the relationship between current smoking and coronary heart disease because it is associated with both variables. Zhu et al. (2024) found that smoking contributed to educational inequalities in ischemic heart disease mortality, while Magnani et al. (2024) found that individuals with lower educational attainment had higher lifetime cardiovascular disease risk. | [Zhu et al., 2024](https://pubmed.ncbi.nlm.nih.gov/39288102/); [Magnani et al., 2024](https://pubmed.ncbi.nlm.nih.gov/37910110/) |
 
 ------------------------------------------------------------------------
 
@@ -259,6 +259,7 @@ ggplot(framingham, aes(x = chd_group, y = age)) +
   ) +
   theme_minimal()
 ```
+
 ------------------------------------------------------------------------
 
 # 4. Regression Analysis
@@ -396,7 +397,8 @@ colnames(pub_table) <- c("Variable", "Adjusted OR", "95% CI", "P-value")
 # Display publication-ready table
 kable(
   pub_table,
-  caption = "Table 1. Adjusted Logistic Regression Results Examining the Association Between Current Smoking and 10-Year CHD"
+  caption = "Adjusted Logistic Regression Results Examining the Association Between Current Smoking and 10-Year CHD"
 )
 ```
+
 ------------------------------------------------------------------------
