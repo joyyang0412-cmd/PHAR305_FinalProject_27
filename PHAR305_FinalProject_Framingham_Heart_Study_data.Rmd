@@ -259,7 +259,6 @@ ggplot(framingham, aes(x = chd_group, y = age)) +
   ) +
   theme_minimal()
 ```
-
 ------------------------------------------------------------------------
 
 # 4. Regression Analysis
