@@ -45,49 +45,34 @@ Framingham Heart Study
 Load your chosen dataset into R.
 
 ```{r load-data}
-# Import the Framingham Heart Study dataset
+# Load and inspect the dataset
 framingham_raw <- read_csv("data/framingham_heart_study.csv")
-
-# View the first few rows
 head(framingham_raw)
-
-# Inspect the structure of the dataset
 glimpse(framingham_raw)
 ```
 
 ```{r clean-data}
-# Select variables needed for the research question
+# Keep relevant variables and remove incomplete records
 framingham <- framingham_raw |>
   select(TenYearCHD, currentSmoker, age, male, education) |>
-  drop_na()
-
-# Convert categorical variables to factors
-framingham <- framingham |>
+  drop_na() |>
   mutate(
-    smoking_group = factor(
-      currentSmoker,
-      levels = c(0, 1),
-      labels = c("Not currently smoking", "Current smoker")
-    ),
-    sex_group = factor(
-      male,
-      levels = c(0, 1),
-      labels = c("Female", "Male")
-    ),
-    chd_group = factor(
-      TenYearCHD,
-      levels = c(0, 1),
-      labels = c("No CHD within 10 years", "CHD within 10 years")
-    )
+    smoking_group = factor(currentSmoker, levels = c(0, 1),
+                           labels = c("Not currently smoking", "Current smoker")),
+    sex_group = factor(male, levels = c(0, 1),
+                       labels = c("Female", "Male")),
+    chd_group = factor(TenYearCHD, levels = c(0, 1),
+                       labels = c("No CHD", "CHD")),
+    education_group = factor(education, levels = c(1, 2, 3, 4),
+                             labels = c("Some high school", "High school/GED",
+                                        "Some college/vocational", "College graduate+"))
   )
 
-# Check the cleaned dataset
-glimpse(framingham)
-head(framingham)
-
-# Check sample size and missing observations
+# Check the sample size after cleaning
 nrow(framingham_raw)
 nrow(framingham)
+nrow(framingham_raw) - nrow(framingham)
+glimpse(framingham)
 ```
 
 **Note:** After excluding 105 participants with missing education values using drop_na(), the final analytical sample includes 4,135 participants.
@@ -136,39 +121,21 @@ Include **at least one published reference** to support your justification. You 
 Provide at least one informative summary statistic for each of your key variables (outcome, exposure, and selected confounders identified in Section 1.5).
 
 ```{r summary-statistics}
-# Outcome: Coronary heart disease within 10 years
-framingham |>
-  count(chd_group) |>
-  mutate(percent = n / sum(n) * 100)
+# Categorical variables: n and percent 
+framingham |> count(chd_group) |>
+  mutate(percent = round(100 * n / sum(n), 1))
+framingham |> count(smoking_group) |>
+  mutate(percent = round(100 * n / sum(n), 1))
+framingham |> count(sex_group) |>
+  mutate(percent = round(100 * n / sum(n), 1))
+framingham |> count(education_group) |>
+  mutate(percent = round(100 * n / sum(n), 1))
 
-# Exposure: Current smoking status
+# Continuous variable: age
 framingham |>
-  count(smoking_group) |>
-  mutate(percent = n / sum(n) * 100)
-
-# Confounder 1: Age
-framingham |>
-  summarise(
-    Mean = mean(age),
-    SD = sd(age),
-    Median = median(age),
-    Q1 = quantile(age, 0.25),
-    Q3 = quantile(age, 0.75)
-  ) |>
-  kable(
-    digits = 2,
-    caption = "Summary Statistics for Age (Years)"
-  )
-
-# Confounder 2: Sex
-framingham |>
-  count(sex_group) |>
-  mutate(percent = n / sum(n) * 100)
-
-# Confounder 3: Education
-framingham |>
-  count(education) |>
-  mutate(percent = n / sum(n) * 100)
+  summarise(mean_age = mean(age), sd_age = sd(age),
+            median_age = median(age), IQR_age = IQR(age)) |>
+  kable(digits = 2)
 ```
 
 ## 2.2 Outcome variable distribution
@@ -176,13 +143,11 @@ framingham |>
 Create a visualization showing the distribution of outcome variable.
 
 ```{r outcome-distribution-plot}
+# Simple bar chart 
 ggplot(framingham, aes(x = chd_group)) +
-  geom_bar(fill = "steelblue") +
-  labs(
-    x = "Coronary heart disease within 10 years",
-    y = "Number of participants",
-    title = "Distribution of the 10-year CHD outcome"
-  ) +
+  geom_bar(fill = "#172A51") +
+  labs(x = "10-year CHD outcome", y = "Participants",
+       title = "Distribution of 10-Year CHD") +
   theme_minimal()
 ```
 
@@ -191,16 +156,91 @@ ggplot(framingham, aes(x = chd_group)) +
 Create a visualization showing the **crude (unadjusted) relationship** between your exposure and outcome.
 
 ```{r exposure-outcome-plot}
-# Proportion of CHD outcomes by smoking status
-ggplot(framingham, aes(x = smoking_group, fill = chd_group)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Current Smoking Status",
-    y = "Proportion of Participants",
-    fill = "10-Year CHD",
-    title = "10-Year CHD Outcomes by Smoking Status"
+# Calculate CHD percentages within each smoking group
+chd_by_smoking <- framingham |>
+  group_by(smoking_group) |>
+  summarise(
+    n = n(),
+    CHD_percent = mean(TenYearCHD == 1) * 100,
+    .groups = "drop"
+  )
+
+# Create poster-ready graph
+p_chd_smoking <- ggplot(
+  chd_by_smoking,
+  aes(
+    x = smoking_group,
+    y = CHD_percent,
+    fill = smoking_group
+  )
+) +
+  geom_col(width = 0.55) +
+
+  # Add percentage labels inside the bars
+  geom_text(
+    aes(
+      y = CHD_percent / 2,
+      label = paste0(round(CHD_percent, 1), "%")
+    ),
+    color = "white",
+    size = 7,
+    fontface = "bold"
   ) +
-  theme_minimal()
+
+  # Match poster colour scheme
+  scale_fill_manual(
+    values = c(
+      "Not currently smoking" = "#172A51",
+      "Current smoker" = "#CF2531"
+    )
+  ) +
+
+  scale_x_discrete(
+    labels = c("Non-current", "Current")
+  ) +
+
+  scale_y_continuous(
+    limits = c(0, 20),
+    breaks = seq(0, 20, 5),
+    expand = c(0, 0)
+  ) +
+
+  labs(
+    x = "Smoking status",
+    y = "Participants with CHD (%)",
+    title = "10-Year CHD by Smoking Status"
+  ) +
+
+  theme_minimal(base_size = 18) +
+
+  theme(
+    plot.title = element_text(
+      size = 24, face = "bold", hjust = 0.5
+    ),
+    axis.title = element_text(
+      size = 20, face = "bold"
+    ),
+    axis.text = element_text(size = 18),
+
+    legend.position = "none",
+
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+
+    plot.margin = margin(5, 5, 5, 5)
+  )
+
+p_chd_smoking
+
+# Save for scientific poster
+ggsave(
+  "CHD_by_Smoking_Status.png",
+  plot = p_chd_smoking,
+  width = 8,
+  height = 5,
+  dpi = 300,
+  bg = "white"
+)
 ```
 
 ------------------------------------------------------------------------
@@ -239,27 +279,162 @@ framingham |>
 Choose at least one of your proposed confounders. Create plots to explore its relationships with both the exposure (X) and outcome (Y).
 
 ```{r explore-confounder}
-# A. Age vs. exposure (smoking)
-ggplot(framingham, aes(x = smoking_group, y = age)) +
-  geom_boxplot(fill = "orange") +
-  labs(
-    x = "Current smoking status",
-    y = "Age (years)",
-    title = "Age by current smoking status"
-  ) +
-  theme_minimal()
+# 3.2 Explore Potential Confounding: Sex
 
-# B. Age vs. outcome (CHD)
-ggplot(framingham, aes(x = chd_group, y = age)) +
-  geom_boxplot(fill = "steelblue") +
+# Calculate CHD percentages by sex and smoking status
+sex_chd <- framingham |>
+  group_by(sex_group, smoking_group) |>
+  summarise(
+    n = n(),
+    CHD_n = sum(TenYearCHD == 1),
+    CHD_percent = mean(TenYearCHD == 1) * 100,
+    .groups = "drop"
+  )
+
+# View results
+sex_chd |>
+  kable(digits = 1)
+
+# Visualize CHD percentages by sex and smoking status
+ggplot(
+  sex_chd,
+  aes(
+    x = sex_group,
+    y = CHD_percent,
+    fill = smoking_group
+  )
+) +
+  geom_col(
+    position = position_dodge(width = 0.7),
+    width = 0.6
+  ) +
+  geom_text(
+    aes(label = paste0(round(CHD_percent, 1), "%")),
+    position = position_dodge(width = 0.7),
+    vjust = -0.4,
+    size = 6
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Not currently smoking" = "#172A51",
+      "Current smoker" = "#CF2531"
+    )
+  ) +
+  scale_y_continuous(
+    limits = c(0, 22),
+    expand = c(0, 0)
+  ) +
+  labs(
+    x = "Sex",
+    y = "Participants with CHD (%)",
+    fill = "Smoking status",
+    title = "10-Year CHD by Sex and Smoking Status"
+  ) +
+  theme_minimal(base_size = 18) +
+  theme(
+    plot.title = element_text(size = 24, face = "bold"),
+    axis.title = element_text(size = 20, face = "bold"),
+    axis.text = element_text(size = 18),
+    legend.title = element_text(size = 18, face = "bold"),
+    legend.text = element_text(size = 16),
+    legend.position = "bottom",
+    legend.direction = "horizontal",
+    plot.margin = margin(5, 5, 5, 5),
+    panel.grid.minor = element_blank()
+  ) +
+  guides(fill = guide_legend(nrow = 1))
+```
+```{r}
+
+# A. Age by smoking status
+p_age_smoking <- ggplot(
+  framingham,
+  aes(x = smoking_group, y = age, fill = smoking_group)
+) +
+  geom_boxplot(width = 0.55, color = "black", linewidth = 0.7) +
+  scale_fill_manual(
+    values = c(
+      "Not currently smoking" = "#172A51",
+      "Current smoker" = "#CF2531"
+    )
+  ) +
+  scale_x_discrete(
+    labels = c("Non-current", "Current")
+  ) +
+  labs(
+    x = "Smoking status",
+    y = "Age (years)",
+    title = "Age by Smoking Status"
+  ) +
+  theme_minimal(base_size = 18) +
+  theme(
+    plot.title = element_text(
+      size = 25, face = "bold", hjust = 0.5
+    ),
+    axis.title = element_text(size = 22, face = "bold"),
+    axis.text = element_text(size = 22),
+    legend.position = "none",
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    plot.margin = margin(5, 5, 5, 5)
+  )
+
+p_age_smoking
+
+
+# B. Age by 10-year CHD outcome
+p_age_chd <- ggplot(
+  framingham,
+  aes(x = chd_group, y = age, fill = chd_group)
+) +
+  geom_boxplot(width = 0.55, color = "black", linewidth = 0.7) +
+  scale_fill_manual(
+    values = c(
+      "No CHD within 10 years" = "#172A51",
+      "CHD within 10 years" = "#CF2531"
+    )
+  ) +
+  scale_x_discrete(
+    labels = c("No CHD", "CHD")
+  ) +
   labs(
     x = "10-year CHD outcome",
     y = "Age (years)",
-    title = "Age by 10-year CHD outcome"
+    title = "Age by 10-Year CHD Outcome"
   ) +
-  theme_minimal()
-```
+  theme_minimal(base_size = 18) +
+  theme(
+    plot.title = element_text(
+      size = 25, face = "bold", hjust = 0.5
+    ),
+    axis.title = element_text(size = 22, face = "bold"),
+    axis.text = element_text(size = 22),
+    legend.position = "none",
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    plot.margin = margin(5, 5, 5, 5)
+  )
 
+p_age_chd
+
+
+# Save high-resolution poster figures
+ggsave(
+  "Age_by_Smoking.png",
+  plot = p_age_smoking,
+  width = 7,
+  height = 5,
+  dpi = 300
+)
+
+ggsave(
+  "Age_by_CHD.png",
+  plot = p_age_chd,
+  width = 7,
+  height = 5,
+  dpi = 300
+)
+```
 ------------------------------------------------------------------------
 
 # 4. Regression Analysis
@@ -317,22 +492,21 @@ Fit a multiple regression model adjusting for the potential confounders identifi
 # Adjusted logistic regression
 # Outcome: 10-year CHD
 # Exposure: Current smoking
-# Confounders: Age, sex, education
+# Potential confounders: Age, sex, education
 
 model_adjusted <- glm(
-  TenYearCHD ~ currentSmoker + age + male + factor(education),
+  TenYearCHD ~ currentSmoker + age + male + education_group,
   data = framingham,
   family = binomial
 )
 
 # Regression coefficients with 95% confidence intervals
-tidy_adjusted <- tidy(model_adjusted, conf.int = TRUE)
+tidy_adjusted <- tidy(
+  model_adjusted,
+  conf.int = TRUE
+)
 
-# Round numeric columns
-tidy_adjusted[, sapply(tidy_adjusted, is.numeric)] <-
-  round(tidy_adjusted[, sapply(tidy_adjusted, is.numeric)], 3)
-
-print(tidy_adjusted)
+print(tidy_adjusted, digits = 3)
 
 # Convert coefficients to adjusted odds ratios
 tidy_adjusted_or <- tidy(
@@ -341,10 +515,135 @@ tidy_adjusted_or <- tidy(
   exponentiate = TRUE
 )
 
-tidy_adjusted_or |>
-  kable(digits = 3, caption = "Adjusted Logistic Regression: Odds Ratios")
-```
+# Create a readable regression table
+regression_table <- tidy_adjusted_or |>
+  filter(term != "(Intercept)") |>
+  mutate(
+    Variable = case_when(
+      term == "currentSmoker" ~ "Current smoking",
+      term == "age" ~ "Age (per year)",
+      term == "male" ~ "Male (vs. female)",
+      startsWith(term, "education_group") ~
+        paste0(
+          sub("^education_group", "", term),
+          " (vs. Some high school)"
+        ),
+      TRUE ~ term
+    ),
+    `Adjusted OR (95% CI)` = sprintf(
+      "%.3f (%.3f–%.3f)",
+      estimate, conf.low, conf.high
+    ),
+    `p-value` = ifelse(
+      p.value < 0.001,
+      "<0.001",
+      sprintf("%.3f", p.value)
+    )
+  ) |>
+  select(Variable, `Adjusted OR (95% CI)`, `p-value`)
 
+# Display final regression table
+regression_table |>
+  kable(
+    caption = "Adjusted Logistic Regression Results for 10-Year CHD"
+  )
+```
+```{r regression-forest-plot}
+# Extract crude and adjusted smoking ORs
+forest_data <- bind_rows(
+  tidy(model_crude, conf.int = TRUE, exponentiate = TRUE) |>
+    filter(term == "currentSmoker") |>
+    mutate(Model = "Crude"),
+
+  tidy(model_adjusted, conf.int = TRUE, exponentiate = TRUE) |>
+    filter(term == "currentSmoker") |>
+    mutate(Model = "Adjusted")
+) |>
+  mutate(
+    Model = factor(Model, levels = c("Adjusted", "Crude")),
+    OR_label = paste0(
+      ifelse(Model == "Adjusted", "aOR = ", "OR = "),
+      sprintf("%.3f", estimate)
+    )
+  )
+
+# Create forest plot
+forest_plot <- ggplot(
+  forest_data,
+  aes(x = Model, y = estimate, color = Model)
+) +
+  # Reference line: OR = 1
+  geom_hline(
+    yintercept = 1,
+    linetype = "dashed",
+    color = "grey50",
+    linewidth = 0.8
+  ) +
+
+  # Points and 95% confidence intervals
+  geom_pointrange(
+    aes(ymin = conf.low, ymax = conf.high),
+    linewidth = 1.3,
+    fatten = 3
+  ) +
+
+  # Add OR labels above each point
+  geom_text(
+    aes(label = OR_label),
+    nudge_x = 0.22,
+    size = 10,
+    fontface = "bold",
+    show.legend = FALSE
+  ) +
+
+  # Horizontal layout
+  coord_flip() +
+
+  # Poster colours
+  scale_color_manual(
+    values = c(
+      "Crude" = "#172A51",
+      "Adjusted" = "#CF2531"
+    )
+  ) +
+
+  scale_y_continuous(
+    limits = c(0.8, 1.8),
+    breaks = seq(0.8, 1.8, 0.2)
+  ) +
+
+  labs(
+    title = "Crude vs. Adjusted Smoking–CHD Association",
+    x = NULL,
+    y = "Odds Ratio (95% CI)"
+  ) +
+
+  theme_minimal(base_size = 18) +
+  theme(
+    plot.title = element_text(
+      size = 20, face = "bold", hjust = 3.5
+    ),
+    axis.title = element_text(size = 20, face = "bold"),
+    axis.text = element_text(size = 20),
+    legend.position = "none",
+    panel.grid.minor = element_blank(),
+    panel.grid.major.y = element_blank(),
+    plot.margin = margin(5, 5, 5, 5)
+  )
+
+# Display plot
+forest_plot
+
+# Save for Canva
+ggsave(
+  "Smoking_CHD_Forest_Plot.png",
+  plot = forest_plot,
+  width = 8,
+  height = 4.5,
+  dpi = 300,
+  bg = "white"
+)
+```
 ------------------------------------------------------------------------
 
 # 5. Communicating Results
@@ -354,51 +653,58 @@ tidy_adjusted_or |>
 Create a publication-ready table presenting your adjusted regression results, including variable names, effect estimates, 95% confidence intervals, and p-values.
 
 ```{r publication-table}
-# Create a formatted results table
-# Include: Variable names, adjusted odds ratios, 95% CI, p-values
-
+# Create a publication-ready adjusted regression table
 pub_table <- tidy(
   model_adjusted,
   conf.int = TRUE,
   exponentiate = TRUE
-)
+) |>
+  # Remove the intercept
+  filter(term != "(Intercept)") |>
 
-# Remove the intercept
-pub_table <- pub_table[pub_table$term != "(Intercept)", ]
+  # Create readable variable names
+  mutate(
+    Variable = case_when(
+      term == "currentSmoker" ~
+        "Current smoker (vs. non-current smoker)",
+      term == "age" ~
+        "Age (per year)",
+      term == "male" ~
+        "Male (vs. female)",
+      startsWith(term, "education_group") ~
+        paste0(
+          sub("^education_group", "", term),
+          " (vs. some high school)"
+        ),
+      TRUE ~ term
+    ),
 
-# Create readable variable names
-pub_table$Variable <- pub_table$term
-pub_table$Variable[pub_table$term == "currentSmoker"] <- "Current Smoker (vs. Non-current Smoker)"
-pub_table$Variable[pub_table$term == "age"] <- "Age (years)"
-pub_table$Variable[pub_table$term == "male"] <- "Sex (Male vs. Female)"
-pub_table$Variable[pub_table$term == "factor(education)2"] <- "Education Level 2 (vs. Level 1)"
-pub_table$Variable[pub_table$term == "factor(education)3"] <- "Education Level 3 (vs. Level 1)"
-pub_table$Variable[pub_table$term == "factor(education)4"] <- "Education Level 4 (vs. Level 1)"
+    # Format adjusted ORs
+    `Adjusted OR` = sprintf("%.3f", estimate),
 
-# Format odds ratios and confidence intervals
-pub_table$OR <- round(pub_table$estimate, 3)
+    # Format 95% confidence intervals
+    `95% CI` = sprintf(
+      "(%.3f, %.3f)",
+      conf.low, conf.high
+    ),
 
-pub_table$CI <- paste0(
-  "(", round(pub_table$conf.low, 3),
-  ", ", round(pub_table$conf.high, 3), ")"
-)
+    # Format p-values
+    `p-value` = ifelse(
+      p.value < 0.001,
+      "<0.001",
+      sprintf("%.3f", p.value)
+    )
+  ) |>
 
-# Format p-values
-pub_table$P_value <- ifelse(
-  pub_table$p.value < 0.001,
-  "< 0.001",
-  sprintf("%.3f", pub_table$p.value)
-)
-
-# Select and rename columns
-pub_table <- pub_table[, c("Variable", "OR", "CI", "P_value")]
-colnames(pub_table) <- c("Variable", "Adjusted OR", "95% CI", "P-value")
+  # Select final table columns
+  select(Variable, `Adjusted OR`, `95% CI`, `p-value`)
 
 # Display publication-ready table
-kable(
-  pub_table,
-  caption = "Adjusted Logistic Regression Results Examining the Association Between Current Smoking and 10-Year CHD"
-)
+pub_table |>
+  kable(
+    caption = "Adjusted Logistic Regression Results for 10-Year CHD",
+    align = c("l", "c", "c", "c")
+  )
 ```
 
 ------------------------------------------------------------------------
