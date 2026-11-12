@@ -179,7 +179,7 @@ Fit a multiple regression model adjusting for the potential confounders identifi
 
 Create a publication-ready table presenting your adjusted regression results, including variable names, effect estimates, 95% confidence intervals, and p-values.
 
-```{r results-table}
+```{r publication-table}
 # Write your code here.
 
 ```
