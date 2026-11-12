@@ -171,6 +171,19 @@ Fit a multiple regression model adjusting for the potential confounders identifi
 
 ```
 
+## 4.4 Compare Crude and Adjusted Estimates
+
+Create a numeric table and a plot comparing the crude and adjusted exposure estimates, including 95% confidence intervals.
+
+```{r compare-models}
+# Write your code here.
+
+```
+
+```{r compare-plot}
+# Write your code here.
+
+```
 ------------------------------------------------------------------------
 
 # 5. Communicating Results
