@@ -17,8 +17,15 @@ Students apply the skills developed in **R Tutorials 1–3** to:
 ### Final Project Deliverables
 
 1.  **R Markdown Report:** Reproducible HTML report documenting analyses and interpretations.
-2.  **Scientific Poster:** Visual summary of the research question, methods, results, and conclusions.
-3.  **Recorded Presentation:** 3–5 minute presentation communicating findings and limitations.
+2. **Scientific Poster:** Visual summary of the research question, methods, results, and conclusions.
+
+   **Example: Association Between Smoking and Coronary Heart Disease**
+
+   [Framingham Heart Study Scientific Poster](Images/framingham_smoking_chd_poster.jpg)
+
+3. **Recorded Presentation:** 3–5 minute presentation communicating findings and limitations.
+
+   [Watch the Example Final Project Presentation](https://www.dropbox.com/scl/fi/ibkskznblepx63wzkpedd/Final-Presentation.mp4?rlkey=9b26t0eiqih9q5j6lscm20280&st=62wvw21q&dl=0)
 
 ## Supporting R Tutorials
 
