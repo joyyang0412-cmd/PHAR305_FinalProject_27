@@ -53,9 +53,9 @@ glimpse(framingham_raw)
 
 ```{r clean-data}
 # Keep relevant variables and remove incomplete records
-framingham <- framingham_raw |>
-  select(TenYearCHD, currentSmoker, age, male, education) |>
-  drop_na() |>
+framingham <- framingham_raw %>%
+  select(TenYearCHD, currentSmoker, age, male, education) %>%
+  drop_na() %>%
   mutate(
     smoking_group = factor(currentSmoker, levels = c(0, 1),
                            labels = c("Not currently smoking", "Current smoker")),
@@ -122,19 +122,19 @@ Provide at least one informative summary statistic for each of your key variable
 
 ```{r summary-statistics}
 # Categorical variables: n and percent 
-framingham |> count(chd_group) |>
+framingham %>% count(chd_group) %>%
   mutate(percent = round(100 * n / sum(n), 1))
-framingham |> count(smoking_group) |>
+framingham %>% count(smoking_group) %>%
   mutate(percent = round(100 * n / sum(n), 1))
-framingham |> count(sex_group) |>
+framingham %>% count(sex_group) %>%
   mutate(percent = round(100 * n / sum(n), 1))
-framingham |> count(education_group) |>
+framingham %>% count(education_group) %>%
   mutate(percent = round(100 * n / sum(n), 1))
 
 # Continuous variable: age
-framingham |>
+framingham %>%
   summarise(mean_age = mean(age), sd_age = sd(age),
-            median_age = median(age), IQR_age = IQR(age)) |>
+            median_age = median(age), IQR_age = IQR(age)) %>%
   kable(digits = 2)
 ```
 
@@ -157,8 +157,8 @@ Create a visualization showing the **crude (unadjusted) relationship** between y
 
 ```{r exposure-outcome-plot}
 # Calculate percentage developing CHD by smoking status
-chd_by_smoking <- framingham |>
-  group_by(smoking_group) |>
+chd_by_smoking <- framingham %>%
+  group_by(smoking_group) %>%
   summarise(
     CHD_percent = mean(TenYearCHD == 1) * 100,
     .groups = "drop"
@@ -198,22 +198,22 @@ ggplot(chd_by_smoking,
 Create a summary table comparing relevant patient or population characteristics across exposure groups.
 
 ```{r group-comparison}
-framingham |>
-  group_by(smoking_group) |>
+framingham %>%
+  group_by(smoking_group) %>%
   summarise(
     n = n(),
     mean_age = mean(age),
     male_percent = 100 * mean(male == 1),
     CHD_percent = 100 * mean(TenYearCHD == 1),
     .groups = "drop"
-  ) |>
+  ) %>%
   kable(digits = 1, caption = "Participant Characteristics by Smoking Status")
 
 # Additional comparison for categorical confounder
-framingham |>
-  count(smoking_group, education_group) |>
-  group_by(smoking_group) |>
-  mutate(percent = 100 * n / sum(n)) |>
+framingham %>%
+  count(smoking_group, education_group) %>%
+  group_by(smoking_group) %>%
+  mutate(percent = 100 * n / sum(n)) %>%
   kable(digits = 1, caption = "Education by Smoking Status")
 ```
 
@@ -221,10 +221,10 @@ framingham |>
 
 Choose at least one of your proposed confounders. Create plots to explore its relationships with both the exposure (X) and outcome (Y).
 
-```{r explore-confounder}
+```{r explore-confounder (Sex)}
 # CHD percentages by sex and smoking status
-sex_chd <- framingham |>
-  group_by(sex_group, smoking_group) |>
+sex_chd <- framingham %>%
+  group_by(sex_group, smoking_group) %>%
   summarise(
     CHD_percent = 100 * mean(TenYearCHD == 1),
     .groups = "drop"
@@ -253,8 +253,10 @@ ggplot(sex_chd,
     legend.position = "bottom"
   )
 ```
+
 A. Age by smoking status
-```{r explore-confounder}
+
+```{r explore-confounder (Age)}
 # Age vs. exposure (smoking)
 ggplot(framingham,
        aes(x = smoking_group, y = age, fill = smoking_group)) +
@@ -291,6 +293,7 @@ ggplot(framingham,
     legend.position = "none"
   )
 ```
+
 ------------------------------------------------------------------------
 
 # 4. Regression Analysis
@@ -314,7 +317,7 @@ model_crude <- glm(TenYearCHD ~ currentSmoker,
                    data = framingham, family = binomial)
 
 # Crude odds ratios, 95% CIs, and p-values
-tidy(model_crude, conf.int = TRUE, exponentiate = TRUE) |>
+tidy(model_crude, conf.int = TRUE, exponentiate = TRUE) %>%
   kable(digits = 3)
 ```
 
@@ -329,11 +332,12 @@ model_adjusted <- glm(
 )
 
 # Raw model output (the formatted table comes in Section 5)
-tidy(model_adjusted, conf.int = TRUE, exponentiate = TRUE) |>
+tidy(model_adjusted, conf.int = TRUE, exponentiate = TRUE) %>%
   kable(digits = 3)
 ```
 
 ## 4.4 Compare Crude and Adjusted Estimates
+
 Create a numeric table and a plot comparing the crude and adjusted exposure estimates, including 95% confidence intervals.
 
 ```{r compare-models}
@@ -342,11 +346,11 @@ comparison <- bind_rows(
   "Crude" = tidy(model_crude, conf.int = TRUE, exponentiate = TRUE),
   "Adjusted" = tidy(model_adjusted, conf.int = TRUE, exponentiate = TRUE),
   .id = "Model"
-) |>
-  filter(term == "currentSmoker") |>
+) %>%
+  filter(term == "currentSmoker") %>%
   select(Model, estimate, conf.low, conf.high, p.value)
 
-comparison |> kable(digits = 3, caption = "Crude vs. Adjusted Smoking Odds Ratios")
+comparison %>% kable(digits = 3, caption = "Crude vs. Adjusted Smoking Odds Ratios")
 ```
 
 ```{r compare-plot}
@@ -377,6 +381,7 @@ ggplot(comparison, aes(x = Model, y = estimate, color = Model)) +
     legend.position = "none"
   )
 ```
+
 ------------------------------------------------------------------------
 
 # 5. Communicating Results
@@ -388,7 +393,7 @@ Create a publication-ready table presenting your adjusted regression results, in
 ```{r publication-table}
 # Present results from the same adjusted model in a clearer table.
 pub_table <- tidy(model_adjusted, conf.int = TRUE, exponentiate = TRUE)
-pub_table <- pub_table |> filter(term != "(Intercept)")
+pub_table <- pub_table %>% filter(term != "(Intercept)")
 
 pub_table$Variable <- pub_table$term
 pub_table$Variable[pub_table$term == "currentSmoker"] <-
