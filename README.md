@@ -19,9 +19,9 @@ Students apply the skills developed in **R Tutorials 1–3** to:
 1.  **R Markdown Report:** Reproducible HTML report documenting analyses and interpretations.
 2. **Scientific Poster:** Visual summary of the research question, methods, results, and conclusions.
 
-   **Example: Association Between Smoking and Coronary Heart Disease**
+     **Example: Association Between Smoking and Coronary Heart Disease**
 
-   [Framingham Heart Study Scientific Poster](Images/framingham_smoking_chd_poster.jpg)
+   ![Framingham Heart Study Scientific Poster](Images/framingham_smoking_chd_poster.jpg)
 
 3. **Recorded Presentation:** 3–5 minute presentation communicating findings and limitations.
 
