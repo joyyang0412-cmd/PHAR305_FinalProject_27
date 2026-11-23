@@ -23,7 +23,7 @@ Students apply the skills developed in **R Tutorials 1–3** to:
 ## Supporting R Tutorials
 
 | Tutorial | Focus |
-|----|----|
+|------------------------------------|------------------------------------|
 | **Tutorial 1 – Introduction to R** | Data import, exploration, descriptive statistics, and visualization. |
 | **Tutorial 2 – Regression** | Regression models, effect estimates, confidence intervals, and p-values. |
 | **Tutorial 3 – Confounding** | Crude and adjusted models and evaluation of confounding. |
@@ -33,7 +33,7 @@ Tutorial materials, installation instructions, and troubleshooting resources are
 ## Repository Contents
 
 | File | Description |
-|----|----|
+|------------------------------------|------------------------------------|
 | `lastname_firstname_PHAR305_finalproject.Rmd` | Student final project template. |
 | `lastname_firstname_PHAR305_finalproject.html` | Rendered HTML template. |
 | `Tutorial/305_Tutorial_Pre.Rmd` | In-class tutorial with incomplete code. |
@@ -43,7 +43,6 @@ Tutorial materials, installation instructions, and troubleshooting resources are
 | `Canvas_description.docx` | Assignment description for Canvas. |
 | `Dataset_Description.html` | Available dataset descriptions. |
 | `Data/` | Final project datasets. |
-| `Grading_rubric.xlsx` | Detailed marking rubric. |
 
 ### Completed Instructor Example
 
