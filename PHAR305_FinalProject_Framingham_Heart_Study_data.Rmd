@@ -1,5 +1,5 @@
 ---
-title: "PHAR 305 Final Project: Framingham Heart Study data"
+title: "PHAR 305 Final Project: Framingham Heart Study Data"
 author: "Songhee Yang (Joy)"
 output:
   html_document:
@@ -10,27 +10,28 @@ output:
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(warning = FALSE, message = FALSE)
 
-# Load required packages (as in Tutorials 1–3)
+# Load the packages used in Tutorials 1–3
 library(tidyverse)
 library(broom)
 library(knitr)
+
+# Create a folder for plots if it does not already exist
+dir.create("Plot", showWarnings = FALSE)
 ```
 
-**Instructor example:** This is a completed version of the PHAR 305 student template.
+**Instructor example:** This is a completed version of the PHAR 305 final project student template.
 
 # Instructions
 
 ## Rename This File
 
-For student submissions, replace `lastname_firstname` in the filename with your own last and first name (e.g., `Yang_Songhee_PHAR305_finalproject.Rmd`). The same naming convention applies to the HTML output.
+For student submissions, replace `lastname_firstname` in the filename with your own last and first name (e.g., `Yang_Songhee_PHAR305_finalproject.Rmd`). Use the same naming convention for the HTML output.
 
 ## Overview
 
-Apply the skills learned in **Tutorials 1–3** to formulate an epidemiological research question, analyze a dataset of your choice, and interpret your findings using R.
+Apply the skills learned in **Tutorials 1–3** to create a research question, analyze a dataset, and explain your findings using R.
 
-You are expected to write your own R code and complete the questions provided. This document will serve as a reproducible record of your analysis.
-
-Your final project also includes a **scientific poster** and a **3–5 minute recorded presentation** to communicate your findings and limitations. Refer to Canvas for submission instructions and requirements.
+Students will write their own R code and complete the questions in the template. The final project also includes a **scientific poster** and a **3–5 minute recorded presentation**. See Canvas for the submission instructions.
 
 ------------------------------------------------------------------------
 
@@ -45,118 +46,149 @@ Framingham Heart Study
 Load your chosen dataset into R.
 
 ```{r load-data}
-# Load and inspect the dataset
+# Import and inspect the data
 framingham_raw <- read_csv("data/framingham_heart_study.csv")
+
 head(framingham_raw)
 glimpse(framingham_raw)
 ```
 
 ```{r clean-data}
-# Keep relevant variables and remove incomplete records
+# Keep the variables used in this analysis and remove missing values
 framingham <- framingham_raw %>%
   select(TenYearCHD, currentSmoker, age, male, education) %>%
   drop_na() %>%
   mutate(
-    smoking_group = factor(currentSmoker, levels = c(0, 1),
-                           labels = c("Not currently smoking", "Current smoker")),
-    sex_group = factor(male, levels = c(0, 1),
-                       labels = c("Female", "Male")),
-    chd_group = factor(TenYearCHD, levels = c(0, 1),
-                       labels = c("No CHD", "CHD")),
-    education_group = factor(education, levels = c(1, 2, 3, 4),
-                             labels = c("Some high school", "High school/GED",
-                                        "Some college/vocational", "College graduate+"))
+    smoking_group = factor(
+      currentSmoker,
+      levels = c(0, 1),
+      labels = c("Not currently smoking", "Current smoker")
+    ),
+    sex_group = factor(
+      male,
+      levels = c(0, 1),
+      labels = c("Female", "Male")
+    ),
+    chd_group = factor(
+      TenYearCHD,
+      levels = c(0, 1),
+      labels = c("No CHD", "CHD")
+    ),
+    education_group = factor(
+      education,
+      levels = c(1, 2, 3, 4),
+      labels = c(
+        "Some high school", "High school/GED",
+        "Some college/vocational", "College graduate+"
+      )
+    )
   )
 
-# Check the sample size after cleaning
+# Check the number of participants
 nrow(framingham_raw)
 nrow(framingham)
 nrow(framingham_raw) - nrow(framingham)
+
 glimpse(framingham)
 ```
 
-**Note:** After excluding 105 participants with missing education values using drop_na(), the final analytical sample includes 4,135 participants.
+**Note:** After removing 105 participants with missing education values, the final dataset includes 4,135 participants.
 
 ## 1.3 Define a PICO Question
 
-Using your chosen dataset, complete the PICO framework and formulate one research question.
-
-| PICO Component | Completed Answer |
-|------------------------------------|------------------------------------|
-| **P — Population** | Adults included in the supplied Framingham Heart Study dataset |
-| **I/E — Intervention or exposure** | Current smoking |
-| **C — Comparator or reference group** | Not currently smoking |
-| **O — Outcome** | Coronary heart disease within 10 years |
+| PICO Component     | Completed Answer                                      |
+|--------------------|-------------------------------------------------------|
+| **P — Population** | Adults in the supplied Framingham Heart Study dataset |
+| **I/E — Exposure** | Current smoking                                       |
+| **C — Comparator** | Not currently smoking                                 |
+| **O — Outcome**    | Coronary heart disease within 10 years                |
 
 **Research question:** Among adults in the Framingham Heart Study, is current smoking associated with the odds of developing coronary heart disease (CHD) within 10 years, after adjusting for age, sex, and education level?
 
 ## 1.4 Identify Analysis Variables
 
-Identify the variables in your dataset that will allow you to answer your research question.
-
-| Analysis Variable               | Completed Answer          |
-|---------------------------------|---------------------------|
-| **Exposure (X)**                | Current smoking status    |
-| **Outcome (Y)**                 | CHD within 10 years       |
-| **Potential confounders (2–3)** | Age, Sex, Education level |
+| Analysis Variable         | Completed Answer          |
+|---------------------------|---------------------------|
+| **Exposure (X)**          | Current smoking status    |
+| **Outcome (Y)**           | CHD within 10 years       |
+| **Potential confounders** | Age, sex, education level |
 
 ## 1.5 Justify Your Confounders
 
-For each confounder, briefly explain why it could influence both the exposure and outcome (2–3 sentences per confounder). Base your reasoning on the definition of confounding discussed in Tutorial 3, rather than statistical significance.
+A confounder is a variable that may influence both the exposure and the outcome. Explain why each of your selected variables could be a confounder and support your reasoning with published sources.
 
-Include **at least one published reference** to support your justification. You may include a URL, for example: <https://pubmed.ncbi.nlm.nih.gov/>
-
-| Confounder | Justification | URL (Reference) |
-|------------------------|------------------------|------------------------|
-| **Age** | Age is a potential confounder in the relationship between current smoking and coronary heart disease. Meza et al. (2023) found that smoking prevalence varied by age, with substantial declines among younger adults and relatively stable prevalence among adults aged 65 and older. In addition, Kaneko et al. (2023) found that the incidence of cardiovascular events, including myocardial infarction and angina, increased with age. | [Meza et al., 2023](https://pubmed.ncbi.nlm.nih.gov/38038988/); [Kaneko et al., 2023](https://pubmed.ncbi.nlm.nih.gov/36628975/) |
-| **Sex** | Sex is a potential confounder in the relationship between current smoking and coronary heart disease. Agaku (2026) reported higher cigarette smoking prevalence among men than women, while Freedman et al. (2026) found that men had higher CHD incidence and developed CHD earlier than women. | [Agaku, 2026](https://pubmed.ncbi.nlm.nih.gov/41805408/); [Freedman et al., 2026](https://pubmed.ncbi.nlm.nih.gov/41605575/) |
-| **Education level** | Education level is a potential confounder in the relationship between current smoking and coronary heart disease because it is associated with both variables. Zhu et al. (2024) found that smoking contributed to educational inequalities in ischemic heart disease mortality, while Magnani et al. (2024) found that individuals with lower educational attainment had higher lifetime cardiovascular disease risk. | [Zhu et al., 2024](https://pubmed.ncbi.nlm.nih.gov/39288102/); [Magnani et al., 2024](https://pubmed.ncbi.nlm.nih.gov/37910110/) |
+| Confounder | Justification | References |
+|----|----|----|
+| **Age** | Smoking patterns differ by age (Meza et al., 2023). The risk of cardiovascular events also increases with age (Kaneko et al., 2023). | [Meza et al., 2023](https://pubmed.ncbi.nlm.nih.gov/38038988/); [Kaneko et al., 2023](https://pubmed.ncbi.nlm.nih.gov/36628975/) |
+| **Sex** | Smoking prevalence differs between men and women (Agaku, 2026). Men and women also differ in their risk of CHD (Freedman et al., 2026). | [Agaku, 2026](https://pubmed.ncbi.nlm.nih.gov/41805408/); [Freedman et al., 2026](https://pubmed.ncbi.nlm.nih.gov/41605575/) |
+| **Education level** | Education level is related to smoking patterns and differences in heart disease risk (Zhu et al., 2024; Magnani et al., 2024). | [Zhu et al., 2024](https://pubmed.ncbi.nlm.nih.gov/39288102/); [Magnani et al., 2024](https://pubmed.ncbi.nlm.nih.gov/37910110/) |
 
 ------------------------------------------------------------------------
 
 # 2. Describe and Visualize the Data
 
-## 2.1 Summary statistics
+## 2.1 Summary Statistics
 
-Provide at least one informative summary statistic for each of your key variables (outcome, exposure, and selected confounders identified in Section 1.5).
+Summarize the outcome, exposure, and selected confounders.
 
 ```{r summary-statistics}
-# Categorical variables: n and percent 
-framingham %>% count(chd_group) %>%
-  mutate(percent = round(100 * n / sum(n), 1))
-framingham %>% count(smoking_group) %>%
-  mutate(percent = round(100 * n / sum(n), 1))
-framingham %>% count(sex_group) %>%
-  mutate(percent = round(100 * n / sum(n), 1))
-framingham %>% count(education_group) %>%
-  mutate(percent = round(100 * n / sum(n), 1))
+# Categorical variables: counts and percentages
+framingham %>%
+  count(chd_group) %>%
+  mutate(percent = round(n / sum(n) * 100, 1))
+
+framingham %>%
+  count(smoking_group) %>%
+  mutate(percent = round(n / sum(n) * 100, 1))
+
+framingham %>%
+  count(sex_group) %>%
+  mutate(percent = round(n / sum(n) * 100, 1))
+
+framingham %>%
+  count(education_group) %>%
+  mutate(percent = round(n / sum(n) * 100, 1))
 
 # Continuous variable: age
 framingham %>%
-  summarise(mean_age = mean(age), sd_age = sd(age),
-            median_age = median(age), IQR_age = IQR(age)) %>%
+  summarise(
+    mean_age = mean(age),
+    sd_age = sd(age),
+    median_age = median(age),
+    IQR_age = IQR(age)
+  ) %>%
   kable(digits = 2)
 ```
 
-## 2.2 Outcome variable distribution
+## 2.2 Outcome Variable Distribution
 
-Create a visualization showing the distribution of outcome variable.
+Create a bar chart showing the number of participants with and without CHD.
 
 ```{r outcome-distribution-plot}
-# Simple bar chart 
-ggplot(framingham, aes(x = chd_group)) +
+plot_chd_distribution <- ggplot(framingham, aes(x = chd_group)) +
   geom_bar(fill = "#172A51") +
-  labs(x = "10-year CHD outcome", y = "Participants",
-       title = "Distribution of 10-Year CHD") +
+  labs(
+    title = "Distribution of 10-Year CHD",
+    x = "10-year CHD outcome",
+    y = "Number of participants"
+  ) +
   theme_minimal()
+
+plot_chd_distribution
+
+ggsave(
+  filename = "Plot/chd_distribution.png",
+  plot = plot_chd_distribution,
+  width = 7, height = 5, dpi = 300
+)
 ```
 
-## 2.3 Exposure–outcome relationship
+## 2.3 Exposure–Outcome Relationship
 
-Create a visualization showing the **crude (unadjusted) relationship** between your exposure and outcome.
+Create a bar chart showing the percentage of participants who developed CHD in each smoking group.
 
 ```{r exposure-outcome-plot}
-# Calculate percentage developing CHD by smoking status
+# Calculate the percentage with CHD in each smoking group
 chd_by_smoking <- framingham %>%
   group_by(smoking_group) %>%
   summarise(
@@ -164,29 +196,33 @@ chd_by_smoking <- framingham %>%
     .groups = "drop"
   )
 
-# Create bar chart
-ggplot(chd_by_smoking,
-       aes(x = smoking_group, y = CHD_percent,
-           fill = smoking_group)) +
+plot_chd_smoking <- ggplot(
+  chd_by_smoking,
+  aes(x = smoking_group, y = CHD_percent, fill = smoking_group)
+) +
   geom_col(width = 0.6) +
   geom_text(
-    aes(y = CHD_percent / 2,
-        label = paste0(round(CHD_percent, 1), "%")),
-    color = "white", size = 6, fontface = "bold"
+    aes(label = paste0(round(CHD_percent, 1), "%")),
+    vjust = 1.5,
+    color = "white"
   ) +
   scale_fill_manual(values = c("#172A51", "#CF2531")) +
   scale_x_discrete(labels = c("Non-current", "Current")) +
   labs(
-    title = "10-Year CHD by Smoking Status (Crude)",
+    title = "10-Year CHD by Smoking Status",
     x = "Smoking status",
     y = "Participants with CHD (%)"
   ) +
-  theme_minimal(base_size = 18) +
-  theme(
-    legend.position = "none",
-    plot.title = element_text(face = "bold"),
-    axis.title = element_text(face = "bold")
-  )
+  theme_minimal() +
+  theme(legend.position = "none")
+
+plot_chd_smoking
+
+ggsave(
+  filename = "Plot/chd_by_smoking.png",
+  plot = plot_chd_smoking,
+  width = 7, height = 5, dpi = 300
+)
 ```
 
 ------------------------------------------------------------------------
@@ -195,103 +231,118 @@ ggplot(chd_by_smoking,
 
 ## 3.1 Compare Characteristics Across Exposure Groups
 
-Create a summary table comparing relevant patient or population characteristics across exposure groups.
+Compare participant characteristics between the two smoking groups.
 
 ```{r group-comparison}
+# Age, sex, and CHD by smoking status
 framingham %>%
   group_by(smoking_group) %>%
   summarise(
     n = n(),
     mean_age = mean(age),
-    male_percent = 100 * mean(male == 1),
-    CHD_percent = 100 * mean(TenYearCHD == 1),
+    male_percent = mean(male == 1) * 100,
+    CHD_percent = mean(TenYearCHD == 1) * 100,
     .groups = "drop"
   ) %>%
   kable(digits = 1, caption = "Participant Characteristics by Smoking Status")
 
-# Additional comparison for categorical confounder
+# Education by smoking status
 framingham %>%
   count(smoking_group, education_group) %>%
   group_by(smoking_group) %>%
-  mutate(percent = 100 * n / sum(n)) %>%
+  mutate(percent = n / sum(n) * 100) %>%
   kable(digits = 1, caption = "Education by Smoking Status")
 ```
 
 ## 3.2 Explore Potential Confounding
 
-Choose at least one of your proposed confounders. Create plots to explore its relationships with both the exposure (X) and outcome (Y).
+Use plots to explore how the proposed confounders relate to smoking status and CHD.
 
-```{r explore-confounder (Sex)}
-# CHD percentages by sex and smoking status
+### A. CHD by Sex and Smoking Status
+
+```{r sex-chd-plot}
 sex_chd <- framingham %>%
   group_by(sex_group, smoking_group) %>%
   summarise(
-    CHD_percent = 100 * mean(TenYearCHD == 1),
+    CHD_percent = mean(TenYearCHD == 1) * 100,
     .groups = "drop"
   )
 
-ggplot(sex_chd,
-       aes(x = sex_group, y = CHD_percent, fill = smoking_group)) +
-  geom_col(position = position_dodge(width = 0.7), width = 0.6) +
-  geom_text(
-    aes(label = paste0(round(CHD_percent, 1), "%")),
-    position = position_dodge(width = 0.7),
-    vjust = -0.5, size = 6
-  ) +
+plot_sex_chd <- ggplot(
+  sex_chd,
+  aes(x = sex_group, y = CHD_percent, fill = smoking_group)
+) +
+  geom_col(position = "dodge", width = 0.6) +
   scale_fill_manual(values = c("#172A51", "#CF2531")) +
-  scale_y_continuous(limits = c(0, 23)) +
   labs(
+    title = "10-Year CHD by Sex and Smoking Status",
     x = "Sex",
     y = "Participants with CHD (%)",
-    fill = "Smoking status",
-    title = "10-Year CHD by Sex and Smoking Status"
+    fill = "Smoking status"
   ) +
-  theme_minimal(base_size = 18) +
-  theme(
-    plot.title = element_text(face = "bold"),
-    axis.title = element_text(face = "bold"),
-    legend.position = "bottom"
-  )
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
+plot_sex_chd
+
+ggsave(
+  filename = "Plot/chd_by_sex_and_smoking.png",
+  plot = plot_sex_chd,
+  width = 7, height = 5, dpi = 300
+)
 ```
 
-A. Age by smoking status
+### B. Age by Smoking Status
 
-```{r explore-confounder (Age)}
-# Age vs. exposure (smoking)
-ggplot(framingham,
-       aes(x = smoking_group, y = age, fill = smoking_group)) +
+```{r age-smoking-plot}
+plot_age_smoking <- ggplot(
+  framingham,
+  aes(x = smoking_group, y = age, fill = smoking_group)
+) +
   geom_boxplot(width = 0.55) +
   scale_fill_manual(values = c("#172A51", "#CF2531")) +
   scale_x_discrete(labels = c("Non-current", "Current")) +
   labs(
+    title = "Age by Smoking Status",
     x = "Smoking status",
-    y = "Age (years)",
-    title = "Age by Smoking Status"
+    y = "Age (years)"
   ) +
-  theme_minimal(base_size = 18) +
-  theme(
-    plot.title = element_text(face = "bold"),
-    axis.title = element_text(face = "bold"),
-    legend.position = "none"
-  )
+  theme_minimal() +
+  theme(legend.position = "none")
 
-# Age vs. outcome (CHD)
-ggplot(framingham,
-       aes(x = chd_group, y = age, fill = chd_group)) +
+plot_age_smoking
+
+ggsave(
+  filename = "Plot/age_by_smoking.png",
+  plot = plot_age_smoking,
+  width = 7, height = 5, dpi = 300
+)
+```
+
+### C. Age by CHD Outcome
+
+```{r age-chd-plot}
+plot_age_chd <- ggplot(
+  framingham,
+  aes(x = chd_group, y = age, fill = chd_group)
+) +
   geom_boxplot(width = 0.55) +
   scale_fill_manual(values = c("#172A51", "#CF2531")) +
-  scale_x_discrete(labels = c("No CHD", "CHD")) +
   labs(
+    title = "Age by 10-Year CHD Outcome",
     x = "10-year CHD outcome",
-    y = "Age (years)",
-    title = "Age by 10-Year CHD Outcome"
+    y = "Age (years)"
   ) +
-  theme_minimal(base_size = 18) +
-  theme(
-    plot.title = element_text(face = "bold"),
-    axis.title = element_text(face = "bold"),
-    legend.position = "none"
-  )
+  theme_minimal() +
+  theme(legend.position = "none")
+
+plot_age_chd
+
+ggsave(
+  filename = "Plot/age_by_chd.png",
+  plot = plot_age_chd,
+  width = 7, height = 5, dpi = 300
+)
 ```
 
 ------------------------------------------------------------------------
@@ -302,46 +353,49 @@ ggplot(framingham,
 
 **a) What type of outcome variable do you have?**
 
-Binary outcome
+Binary outcome (CHD or no CHD).
 
 **b) Which regression model will you use, and why?**
 
-Logistic regression is appropriate for a binary outcome, with exponentiated coefficients representing odds ratios (ORs), where an OR of 1 indicates no association.
+Logistic regression is appropriate because the outcome has two categories. We will report odds ratios (ORs) to describe the association between smoking and CHD. An OR of 1 indicates no association.
 
 ## 4.2 Crude (Unadjusted) Regression
 
-Fit a regression model with **the exposure as the only predictor**, using the model selected in Section 4.1. Report the regression coefficients, 95% confidence intervals, and p-values.
+Fit a model with smoking status as the only predictor.
 
 ```{r crude-regression}
-model_crude <- glm(TenYearCHD ~ currentSmoker,
-                   data = framingham, family = binomial)
+model_crude <- glm(
+  TenYearCHD ~ currentSmoker,
+  data = framingham,
+  family = binomial
+)
 
-# Crude odds ratios, 95% CIs, and p-values
+# Odds ratios, 95% confidence intervals, and p-values
 tidy(model_crude, conf.int = TRUE, exponentiate = TRUE) %>%
   kable(digits = 3)
 ```
 
 ## 4.3 Adjusted (Multiple) Regression
 
-Fit a multiple regression model adjusting for the potential confounders identified in Section 1.4. Use the same outcome and exposure as in Section 4.2.
+Fit a model that also includes age, sex, and education level.
 
 ```{r adjusted-regression}
 model_adjusted <- glm(
   TenYearCHD ~ currentSmoker + age + male + education_group,
-  data = framingham, family = binomial
+  data = framingham,
+  family = binomial
 )
 
-# Raw model output (the formatted table comes in Section 5)
+# Adjusted odds ratios, 95% confidence intervals, and p-values
 tidy(model_adjusted, conf.int = TRUE, exponentiate = TRUE) %>%
   kable(digits = 3)
 ```
 
 ## 4.4 Compare Crude and Adjusted Estimates
 
-Create a numeric table and a plot comparing the crude and adjusted exposure estimates, including 95% confidence intervals.
+Compare the smoking odds ratios before and after adjustment.
 
 ```{r compare-models}
-# Numeric comparison: main exposure only (Tutorial 3)
 comparison <- bind_rows(
   "Crude" = tidy(model_crude, conf.int = TRUE, exponentiate = TRUE),
   "Adjusted" = tidy(model_adjusted, conf.int = TRUE, exponentiate = TRUE),
@@ -350,36 +404,34 @@ comparison <- bind_rows(
   filter(term == "currentSmoker") %>%
   select(Model, estimate, conf.low, conf.high, p.value)
 
-comparison %>% kable(digits = 3, caption = "Crude vs. Adjusted Smoking Odds Ratios")
+comparison %>%
+  kable(digits = 3, caption = "Crude vs. Adjusted Smoking Odds Ratios")
 ```
 
 ```{r compare-plot}
-# For odds ratios, use the null line at 1 (rather than 0).
-ggplot(comparison, aes(x = Model, y = estimate, color = Model)) +
+plot_model_comparison <- ggplot(
+  comparison,
+  aes(x = Model, y = estimate, color = Model)
+) +
   geom_hline(yintercept = 1, linetype = "dashed") +
-  geom_pointrange(aes(ymin = conf.low, ymax = conf.high),
-                  linewidth = 1.2) +
-  geom_text(
-    aes(label = paste0(
-      ifelse(Model == "Crude", "OR = ", "aOR = "),
-      round(estimate, 3)
-    )),
-    nudge_x = 0.22, size = 6, fontface = "bold"
-  ) +
+  geom_pointrange(aes(ymin = conf.low, ymax = conf.high)) +
   coord_flip() +
-  scale_color_manual(values = c(
-    "Adjusted" = "#CF2531",
-    "Crude" = "#172A51"
-  )) +
+  scale_color_manual(values = c("Crude" = "#172A51", "Adjusted" = "#CF2531")) +
   labs(
     title = "Crude vs. Adjusted Smoking–CHD Association",
-    x = NULL, y = "Odds Ratio (95% CI)"
+    x = NULL,
+    y = "Odds ratio (95% CI)"
   ) +
-  theme_minimal(base_size = 18) +
-  theme(
-    plot.title = element_text(face = "bold"),
-    legend.position = "none"
-  )
+  theme_minimal() +
+  theme(legend.position = "none")
+
+plot_model_comparison
+
+ggsave(
+  filename = "Plot/crude_vs_adjusted_or.png",
+  plot = plot_model_comparison,
+  width = 7, height = 5, dpi = 300
+)
 ```
 
 ------------------------------------------------------------------------
@@ -388,18 +440,21 @@ ggplot(comparison, aes(x = Model, y = estimate, color = Model)) +
 
 ## 5.1 Final Results Table
 
-Create a publication-ready table presenting your adjusted regression results, including variable names, effect estimates, 95% confidence intervals, and p-values.
+Present adjusted odds ratios, 95% confidence intervals, and p-values in one table.
 
 ```{r publication-table}
-# Present results from the same adjusted model in a clearer table.
-pub_table <- tidy(model_adjusted, conf.int = TRUE, exponentiate = TRUE)
-pub_table <- pub_table %>% filter(term != "(Intercept)")
+# Start with the adjusted model results
+pub_table <- tidy(model_adjusted, conf.int = TRUE, exponentiate = TRUE) %>%
+  filter(term != "(Intercept)")
 
+# Use clear variable names
 pub_table$Variable <- pub_table$term
 pub_table$Variable[pub_table$term == "currentSmoker"] <-
   "Current smoker (vs. non-current)"
-pub_table$Variable[pub_table$term == "age"] <- "Age (per year)"
-pub_table$Variable[pub_table$term == "male"] <- "Male (vs. female)"
+pub_table$Variable[pub_table$term == "age"] <-
+  "Age (per year)"
+pub_table$Variable[pub_table$term == "male"] <-
+  "Male (vs. female)"
 pub_table$Variable[pub_table$term == "education_groupHigh school/GED"] <-
   "High school/GED (vs. some high school)"
 pub_table$Variable[pub_table$term == "education_groupSome college/vocational"] <-
@@ -407,16 +462,19 @@ pub_table$Variable[pub_table$term == "education_groupSome college/vocational"] <
 pub_table$Variable[pub_table$term == "education_groupCollege graduate+"] <-
   "College graduate+ (vs. some high school)"
 
-# Format adjusted odds ratios, confidence intervals, and p-values
-pub_table$`aOR (95% CI)` <- sprintf("%.3f (%.3f–%.3f)",
-                                    pub_table$estimate,
-                                    pub_table$conf.low,
-                                    pub_table$conf.high)
-pub_table$`p-value` <- ifelse(pub_table$p.value < 0.001,
-                              "<0.001", sprintf("%.3f", pub_table$p.value))
+# Format the results
+pub_table$`aOR (95% CI)` <- sprintf(
+  "%.3f (%.3f–%.3f)",
+  pub_table$estimate, pub_table$conf.low, pub_table$conf.high
+)
+
+pub_table$`p-value` <- ifelse(
+  pub_table$p.value < 0.001,
+  "<0.001",
+  sprintf("%.3f", pub_table$p.value)
+)
 
 pub_table <- pub_table[, c("Variable", "aOR (95% CI)", "p-value")]
+
 kable(pub_table, caption = "Adjusted Associations with 10-Year CHD")
 ```
-
-------------------------------------------------------------------------
