@@ -37,7 +37,7 @@ Students apply the skills developed in **R Tutorials 1–3** to:
 | **Tutorial 2 – Regression** | Regression models, effect estimates, confidence intervals, and p-values. |
 | **Tutorial 3 – Confounding** | Crude and adjusted models and evaluation of confounding. |
 
-Tutorial materials, installation instructions, and troubleshooting resources are available in the [PHAR305_Rtutorials repository](https://github.com/joyyang0412-cmd/PHAR305_Rtutorials).
+Tutorial materials, installation instructions, and troubleshooting resources are available in the [PHAR305_Rtutorials repository](https://github.com/KateJohnson/PHAR305_Rtutorials).
 
 ## Scientific Poster and Presentation Resources
 
